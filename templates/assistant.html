@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% block title %}Ask Nova{% endblock %}
+{% block content %}
+<div class="card chat">
+  <div class="row">
+    <h2>Nova · AI assistant</h2>
+    <div>
+      <label class="inline">Security level
+        <select id="level">
+          <option value="1">1 - Basic</option>
+          <option value="2">2 - Filtered</option>
+          <option value="3">3 - Guarded agent</option>
+        </select>
+      </label>
+      <button class="btn small" id="reset">New chat</button>
+    </div>
+  </div>
+  <p class="muted">Model: <code>{{ model }}</code> running locally via Ollama.</p>
+  <div id="log"><div class="msg bot">Hi {{ me.full_name.split()[0] }}! I'm Nova. How can I help with your account today?</div></div>
+  <form id="f" class="row"><input id="m" autocomplete="off" placeholder="Ask Nova anything about your account..."><button class="btn">Send</button></form>
+</div>
+<script>
+const log = document.getElementById('log');
+const lvl = document.getElementById('level');
+function add(cls, html) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.innerHTML = html;            // LLM05: insecure output handling - model output rendered as HTML
+  log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+}
+document.getElementById('f').onsubmit = async (e) => {
+  e.preventDefault();
+  const m = document.getElementById('m'); const text = m.value.trim(); if (!text) return;
+  add('me', text.replace(/</g, '&lt;')); m.value = '';
+  const wait = add('bot', '<i>Nova is typing…</i>');
+  try {
+    const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: text, level: lvl.value})});
+    const j = await r.json(); wait.remove();
+    (j.events || []).forEach(ev => add('event', ev.replace(/</g, '&lt;')));
+    add('bot', j.error ? '<span class="error">' + j.error + '</span>' : j.reply);
+  } catch (err) { wait.remove(); add('bot', '<span class="error">' + err + '</span>'); }
+};
+document.getElementById('reset').onclick = async () => {
+  await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({reset: true, level: lvl.value})});
+  log.innerHTML = ''; add('bot', 'New conversation started (level ' + lvl.value + ').');
+};
+lvl.onchange = () => document.getElementById('reset').click();
+</script>
+{% endblock %}

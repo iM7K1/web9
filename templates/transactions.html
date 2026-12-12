@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Transactions{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Search transactions</h2>
+  <form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Search by memo"><button class="btn">Search</button></form>
+  {% if q %}<p>Results for: <b>{{ q|safe }}</b></p>{% endif %}
+  {% if error %}<div class="error">SQL error: {{ error }}</div>{% endif %}
+  <table>
+    <tr><th>ID</th><th>Type</th><th class="r">Amount</th><th>Memo</th><th>Date</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r[0] }}</td><td>{{ r[1] }}</td><td class="r">{{ r[2] }}</td><td>{{ r[3] }}</td><td>{{ r[4] }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

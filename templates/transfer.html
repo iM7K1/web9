@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Transfer{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h2>Transfer money</h2>
+  <p class="muted">From account {{ user.account_number }} · Balance ${{ "{:,.2f}".format(user.balance) }}</p>
+  <form method="post">
+    <label>Recipient account number<input name="to_account" placeholder="1000000003"></label>
+    <label>Amount (USD)<input name="amount" type="number" step="0.01" min="0.01"></label>
+    <label>Memo<input name="memo" placeholder="What's it for?"></label>
+    <button class="btn">Send money</button>
+  </form>
+</div>
+{% endblock %}

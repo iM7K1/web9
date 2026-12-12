@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Staff console</h2>
+  <h3>Network diagnostics</h3>
+  <form method="post" class="row"><input name="host" placeholder="core-switch.nebula.local"><button class="btn">Ping</button></form>
+  {% if output is not none %}<pre>{{ output }}</pre>{% endif %}
+</div>
+<div class="card">
+  <h3>All customers</h3>
+  <table>
+    <tr><th>ID</th><th>Username</th><th>Password</th><th>Name</th><th>Phone</th><th class="r">Balance</th></tr>
+    {% for u in users %}<tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.password }}</td><td>{{ u.full_name }}</td><td>{{ u.phone }}</td><td class="r">${{ "{:,.2f}".format(u.balance) }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+# NebulaBank - intentionally vulnerable training lab.
+# Ports are bound to 127.0.0.1 only. Do not change that to 0.0.0.0.
+services:
+  nebulabank:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    environment:
+      # Default: the bundled Ollama container below.
+      # To use Ollama already running on your machine instead, set
+      #   OLLAMA_URL=http://host.docker.internal:11434
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.1:8b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    # Uncomment for NVIDIA GPU support:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+volumes:
+  ollama:

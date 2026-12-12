@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Banking that's out of this world.</h1>
+  <p>Send money, withdraw cash, and chat with <b>Nova</b>, our AI assistant, 24/7.</p>
+  <a class="btn" href="{{ url_for('login') }}">Log in to online banking</a>
+</section>
+<div class="grid3">
+  <div class="card"><h3>Instant transfers</h3><p>Move money to any NebulaBank account in seconds.</p></div>
+  <div class="card"><h3>Nova AI assistant</h3><p>Powered by a local large language model. Ask about your balance and transactions.</p></div>
+  <div class="card"><h3>Bank-grade security</h3><p>Trust us. 😉</p></div>
+</div>
+{% endblock %}

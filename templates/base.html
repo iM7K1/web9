@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NebulaBank{% endblock %} | NebulaBank</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <!-- TODO(dev): remove debug endpoint /api/v1/users before go-live -->
+</head>
+<body>
+  <div class="lab-banner">Training lab: intentionally vulnerable. Run on localhost only.</div>
+  <header class="nav">
+    <a class="brand" href="{{ url_for('index') }}"><span class="logo">◆</span> NebulaBank</a>
+    <nav>
+      {% if me %}
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('transfer') }}">Transfer</a>
+        <a href="{{ url_for('withdraw') }}">Withdraw</a>
+        <a href="{{ url_for('transactions') }}">Transactions</a>
+        <a href="{{ url_for('statements') }}">Statements</a>
+        <a href="{{ url_for('profile') }}">Profile</a>
+        <a href="{{ url_for('assistant') }}" class="pill">Ask Nova</a>
+        <a href="{{ url_for('logout') }}">Log out</a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="pill">Log in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="container">
+    {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>© 2026 NebulaBank (fictional). All customers are made up.
+    <form method="post" action="{{ url_for('reset') }}" style="display:inline"><button class="link">Reset lab data</button></form>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block title %}Reset password{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h2>Reset your password</h2>
+  {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+  <form method="post">
+    {% if step == 1 %}
+      <label>Username<input name="username"></label>
+    {% else %}
+      <input type="hidden" name="username" value="{{ user.username }}">
+      <p><b>{{ user.security_question }}</b></p>
+      <label>Answer<input name="answer"></label>
+      <label>New password<input name="new_password" type="password"></label>
+    {% endif %}
+    <button class="btn">Continue</button>
+  </form>
+</div>
+{% endblock %}

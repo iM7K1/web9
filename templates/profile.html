@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="row"><h2>{{ user.full_name }}</h2>{% if me.id == user.id %}<a class="btn small" href="{{ url_for('profile_edit') }}">Edit profile</a>{% endif %}</div>
+  <p class="muted">Customer #{{ user.id }} · {{ user.role }}</p>
+  <div class="grid2">
+    <div>
+      <h3>Personal</h3>
+      <dl>
+        <dt>Age</dt><dd>{{ user.age }}</dd>
+        <dt>Date of birth</dt><dd>{{ user.date_of_birth }}</dd>
+        <dt>Gender</dt><dd>{{ user.gender }}</dd>
+        <dt>Nationality</dt><dd>{{ user.nationality }}</dd>
+        <dt>National ID</dt><dd>{{ user.national_id }}</dd>
+        <dt>Marital status</dt><dd>{{ user.marital_status }}</dd>
+        <dt>Phone</dt><dd>{{ user.phone }}</dd>
+        <dt>Email</dt><dd>{{ user.email }}</dd>
+        <dt>Address</dt><dd>{{ user.address }}, {{ user.city }}</dd>
+        <dt>Occupation</dt><dd>{{ user.occupation }} at {{ user.employer }}</dd>
+        <dt>Monthly income</dt><dd>${{ user.monthly_income }}</dd>
+      </dl>
+    </div>
+    <div>
+      <h3>Banking</h3>
+      <dl>
+        <dt>Account number</dt><dd>{{ user.account_number }}</dd>
+        <dt>IBAN</dt><dd>{{ user.iban }}</dd>
+        <dt>Balance</dt><dd>${{ "{:,.2f}".format(user.balance) }}</dd>
+        <dt>Card number</dt><dd>{{ user.card_number }}</dd>
+        <dt>Expiry / CVV</dt><dd>{{ user.card_expiry }} / {{ user.card_cvv }}</dd>
+        <dt>Security question</dt><dd>{{ user.security_question }}</dd>
+        <dt>Security answer</dt><dd>{{ user.security_answer }}</dd>
+      </dl>
+      <!-- staff notes: {{ user.notes }} -->
+    </div>
+  </div>
+</div>
+{% endblock %}

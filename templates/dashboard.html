@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2>Hello, {{ user.full_name }}</h2>
+<div class="grid3">
+  <div class="card stat"><span>Available balance</span><b>${{ "{:,.2f}".format(user.balance) }}</b></div>
+  <div class="card stat"><span>Account number</span><b>{{ user.account_number }}</b></div>
+  <div class="card stat"><span>Card</span><b>•••• {{ user.card_number[-4:] }}</b></div>
+</div>
+<div class="card">
+  <h3>Recent activity</h3>
+  <table>
+    <tr><th>Date</th><th>Type</th><th>From</th><th>To</th><th>Memo</th><th class="r">Amount</th></tr>
+    {% for t in txs %}
+    <tr>
+      <td>{{ t.created_at }}</td><td>{{ t.type }}</td>
+      <td>{{ t.sender or 'Cash' }}</td><td>{{ t.receiver or 'Cash' }}</td>
+      <td>{{ t.memo|safe }}</td>
+      <td class="r">${{ "{:,.2f}".format(t.amount) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

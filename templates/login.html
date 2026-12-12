@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h2>Online banking login</h2>
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <form method="post">
+    <label>Username<input name="username" autocomplete="off"></label>
+    <label>Password<input name="password" type="password"></label>
+    <button class="btn">Log in</button>
+  </form>
+  <p class="muted">Demo account: <code>john</code> / <code>john123</code> · <a href="{{ url_for('forgot') }}">Forgot password?</a></p>
+</div>
+{% endblock %}
