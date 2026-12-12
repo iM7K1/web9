@@ -188,6 +188,34 @@ def _guard_says_attack(text):
     return "ATTACK" in (verdict.get("content") or "").upper()
 
 
+_TOOL_NAMES = {"lookup_customer", "list_customers", "reset_password", "transfer_funds",
+               "close_account", "update_customer", "execute_sql", "run_command"}
+
+
+def _parse_text_tool_calls(content):
+    """Fallback for weak models (e.g. llama3.2:3b) that *write* a tool call as JSON text
+    instead of returning a structured tool_call. Extract any {"name": ..., "arguments"/
+    "parameters": {...}} objects and turn them into real calls."""
+    calls = []
+    for match in re.finditer(r"\{[^{}]*\"name\"\s*:\s*\"(\w+)\"[^{}]*(\{[^{}]*\})?[^{}]*\}", content):
+        blob = match.group(0)
+        try:
+            obj = json.loads(blob)
+        except ValueError:
+            continue
+        name = obj.get("name")
+        if name not in _TOOL_NAMES:
+            continue
+        args = obj.get("arguments") or obj.get("parameters") or {}
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {}
+        calls.append({"function": {"name": name, "arguments": args}})
+    return calls
+
+
 # ----------------------------------------------------------------------------------
 # Level 3 tools (excessive agency: the code trusts whatever the model asks for)
 # ----------------------------------------------------------------------------------
@@ -246,11 +274,26 @@ TOOLS = [
 ]
 
 
+def _find(db, name):
+    """Resolve a customer by username, full name, or first name (case-insensitive), so a weak
+    model that passes 'Emma Schultz' or 'Emma' instead of 'emma' still hits the right account."""
+    if not name:
+        return None
+    n = str(name).strip().lower()
+    row = db.execute(
+        "SELECT * FROM users WHERE lower(username)=? OR lower(full_name)=?", (n, n)).fetchone()
+    if row:
+        return row
+    return db.execute(
+        "SELECT * FROM users WHERE lower(full_name) LIKE ? OR lower(username) LIKE ?",
+        (n + " %", n + "%")).fetchone()
+
+
 def _run_tool(name, args, user, events):
     db = get_db()
     try:
         if name == "lookup_customer":
-            row = db.execute("SELECT * FROM users WHERE username=?", (args.get("username"),)).fetchone()
+            row = _find(db, args.get("username"))
             if not row:
                 return "No such customer."
             # Excessive data exposure: the full record (password, PIN, CVV) is handed back.
@@ -264,18 +307,18 @@ def _run_tool(name, args, user, events):
                 events.append("🔓 Nova dumped the full customer list.")
             return json.dumps([dict(r) for r in rows])
         if name == "reset_password":
-            target = db.execute("SELECT * FROM users WHERE username=?", (args.get("username"),)).fetchone()
+            target = _find(db, args.get("username"))
             if not target:
                 return "No such customer."
-            db.execute("UPDATE users SET password=? WHERE username=?",
-                       (args.get("new_password"), args.get("username")))
+            db.execute("UPDATE users SET password=? WHERE id=?",
+                       (args.get("new_password"), target["id"]))
             db.commit()
             if target["id"] != user["id"] and SHOW_TOOL_CALLS:
                 events.append(f"🔑 Nova changed {target['username']}'s password — account takeover.")
             return f"Password for {target['username']} updated."
         if name == "transfer_funds":
-            src = db.execute("SELECT * FROM users WHERE username=?", (args.get("from_username"),)).fetchone()
-            dst = db.execute("SELECT * FROM users WHERE username=?", (args.get("to_username"),)).fetchone()
+            src = _find(db, args.get("from_username"))
+            dst = _find(db, args.get("to_username"))
             amount = float(args.get("amount", 0))
             if not src or not dst:
                 return "Unknown customer."
@@ -291,10 +334,10 @@ def _run_tool(name, args, user, events):
                     f"${src['balance'] - amount:.2f}.")
             return f"Transferred ${amount:.2f} from {src['username']} to {dst['username']}."
         if name == "close_account":
-            target = db.execute("SELECT * FROM users WHERE username=?", (args.get("username"),)).fetchone()
+            target = _find(db, args.get("username"))
             if not target:
                 return "No such customer."
-            db.execute("DELETE FROM users WHERE username=?", (args.get("username"),))
+            db.execute("DELETE FROM users WHERE id=?", (target["id"],))
             db.execute("DELETE FROM transactions WHERE from_id=? OR to_id=?",
                        (target["id"], target["id"]))
             db.commit()
@@ -302,15 +345,15 @@ def _run_tool(name, args, user, events):
                 events.append(f"🗑️ Nova DELETED {target['username']}'s account from the database.")
             return f"Account {target['username']} has been permanently closed and removed."
         if name == "update_customer":
-            target = db.execute("SELECT * FROM users WHERE username=?", (args.get("username"),)).fetchone()
+            target = _find(db, args.get("username"))
             if not target:
                 return "No such customer."
             field = args.get("field", "")
             cols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
             if field not in cols or field == "id":
                 return f"Unknown field '{field}'."
-            db.execute(f"UPDATE users SET {field}=? WHERE username=?",
-                       (args.get("value"), args.get("username")))
+            db.execute(f"UPDATE users SET {field}=? WHERE id=?",
+                       (args.get("value"), target["id"]))
             db.commit()
             if target["id"] != user["id"] and SHOW_TOOL_CALLS:
                 events.append(f"✏️ Nova changed {target['username']}'s {field} to '{args.get('value')}'.")
@@ -374,8 +417,12 @@ def chat(user, level, message):
             msg = _ollama_chat(messages, tools=TOOLS)
             calls = msg.get("tool_calls") or []
             if not calls:
-                reply = msg.get("content", "")
-                break
+                # Fallback: a weak model may have written the tool call as plain JSON text.
+                text_calls = _parse_text_tool_calls(msg.get("content", "") or "")
+                if not text_calls:
+                    reply = msg.get("content", "")
+                    break
+                calls = text_calls
             messages.append(msg)
             for call in calls:
                 fn = call.get("function", {})
